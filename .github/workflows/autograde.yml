@@ -1,0 +1,131 @@
+name: React Practical Auto Grading (Final)
+
+on: [push]
+
+jobs:
+  autograde:
+    runs-on: ubuntu-latest
+
+    steps:
+    # ----------------------------
+    # CHECKOUT
+    # ----------------------------
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    # ----------------------------
+    # HARD FAIL RULES (NO MARKS)
+    # ----------------------------
+
+    - name: ❌ Fail if node_modules committed
+      run: |
+        if find . -type d -name "node_modules" | grep -q .; then
+          echo "❌ node_modules detected. Auto-fail."
+          exit 1
+        fi
+
+    - name: ❌ Fail if React is not imported
+      run: |
+        if ! grep -R "from 'react'" practical-2-hello-world/src practical-3-signup-form/src; then
+          echo "❌ React not imported in source files."
+          exit 1
+        fi
+
+    - name: ❌ Fail if no JSX found (HTML-only cheating)
+      run: |
+        if ! grep -R "<[A-Za-z]" practical-3-signup-form/src; then
+          echo "❌ No JSX detected. HTML-only solution."
+          exit 1
+        fi
+
+    - name: ❌ Fail if form exists in public HTML
+      run: |
+        if grep -R "<form" practical-3-signup-form/public; then
+          echo "❌ Form detected in public/index.html."
+          exit 1
+        fi
+
+    - name: ❌ Fail if no React state used
+      run: |
+        if ! grep -R "useState" practical-3-signup-form/src; then
+          echo "❌ useState not used."
+          exit 1
+        fi
+
+    # ----------------------------
+    # INITIALIZE SCORE
+    # ----------------------------
+    - name: Initialize score
+      run: echo "SCORE=0" >> $GITHUB_ENV
+
+    # ============================
+    # PRACTICAL 2 – HELLO WORLD
+    # ============================
+
+    - name: P2 – React structure exists (2 marks)
+      run: |
+        if [ -f practical-2-hello-world/src/App.js ] && [ -f practical-2-hello-world/src/index.js ]; then
+          echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+        fi
+
+    - name: P2 – npm install works (2 marks)
+      run: |
+        cd practical-2-hello-world
+        npm install && echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+
+    - name: P2 – Hello World rendered from App.js (4 marks)
+      run: |
+        if grep -R "Hello World" practical-2-hello-world/src/App.js; then
+          echo "SCORE=$((SCORE+4))" >> $GITHUB_ENV
+        fi
+
+    - name: P2 – index.js present (2 marks)
+      run: |
+        if [ -f practical-2-hello-world/src/index.js ]; then
+          echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+        fi
+
+    # ============================
+    # PRACTICAL 3 – SIGN-UP FORM
+    # ============================
+
+    - name: P3 – SignupForm component exists (2 marks)
+      run: |
+        if [ -f practical-3-signup-form/src/SignupForm.js ]; then
+          echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+        fi
+
+    - name: P3 – useState & controlled inputs (2 marks)
+      run: |
+        if grep -R "useState" practical-3-signup-form/src; then
+          echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+        fi
+
+    - name: P3 – Validation logic present (3 marks)
+      run: |
+        if grep -R "@" practical-3-signup-form/src \
+        && grep -R "password" practical-3-signup-form/src \
+        && grep -R "length" practical-3-signup-form/src; then
+          echo "SCORE=$((SCORE+3))" >> $GITHUB_ENV
+        fi
+
+    - name: P3 – Submit disabled until valid (2 marks)
+      run: |
+        if grep -R "disabled" practical-3-signup-form/src; then
+          echo "SCORE=$((SCORE+2))" >> $GITHUB_ENV
+        fi
+
+    - name: P3 – Reset logic implemented (1 mark)
+      run: |
+        if grep -R "reset" practical-3-signup-form/src; then
+          echo "SCORE=$((SCORE+1))" >> $GITHUB_ENV
+        fi
+
+    # ----------------------------
+    # FINAL SCORE
+    # ----------------------------
+    - name: Final Score
+      run: |
+        echo "======================================"
+        echo " FINAL PRACTICAL SCORE: $SCORE / 20"
+        echo "======================================"
